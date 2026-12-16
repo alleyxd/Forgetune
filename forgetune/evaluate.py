@@ -41,12 +41,12 @@ def exact_match(base: str, eval_data: str, adapter: str | None = None, system: s
                 limit: int | None = None) -> dict:
     model, tok = load(base, adapter)
     ds = data.read(eval_data, limit=limit)
-    prompts = [data.render_prompt(tok, r["prompt"], system) for r in ds]
+    items = data.to_eval(ds, tok, system)
     t = time.time()
-    preds = generate(model, tok, prompts)
+    preds = generate(model, tok, [x["text"] for x in items])
     secs = time.time() - t
-    rows = [{"prompt": r["prompt"], "gold": r["completion"], "pred": p, "ok": norm(p) == norm(r["completion"])}
-            for r, p in zip(ds, preds)]
+    rows = [{"prompt": x["prompt"], "gold": x["gold"], "pred": p, "ok": norm(p) == norm(x["gold"])}
+            for x, p in zip(items, preds)]
     return {"model": base, "adapter": adapter, "n": len(rows),
             "exact_match": round(sum(r["ok"] for r in rows) / len(rows), 4),
             "ms_per_example": round(secs / len(rows) * 1000, 1), "rows": rows}

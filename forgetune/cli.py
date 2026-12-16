@@ -22,7 +22,7 @@ def main():
         p.add_argument("--limit", type=int)
         if name == "dpo":
             p.add_argument("--beta", type=float, default=0.1)
-    e = sub.add_parser("eval", help="exact-match accuracy on prompt/completion data")
+    e = sub.add_parser("eval", help="exact-match accuracy on prompt/completion or messages data")
     e.add_argument("--model", required=True)
     e.add_argument("--adapter")
     e.add_argument("--data", required=True)
