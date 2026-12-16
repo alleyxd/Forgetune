@@ -53,6 +53,21 @@ def to_sft(ds: Dataset, tok, system: str | None = None) -> Dataset:
     return ds.map(conv, remove_columns=ds.column_names)
 
 
+def to_eval(ds: Dataset, tok, system: str | None = None) -> list[dict]:
+    """Rows for exact-match evaluation: the label shown in saved results, the rendered prompt and the gold answer."""
+    rows = []
+    for r in ds:
+        if "messages" in r and r["messages"]:
+            msgs = [{"role": m["role"], "content": m["content"]} for m in r["messages"]]
+            label = "\n".join(f"{m['role']}: {m['content']}" for m in msgs[:-1])
+            rows.append({"prompt": label, "text": render_messages(tok, msgs[:-1], system),
+                         "gold": msgs[-1]["content"]})
+        else:
+            rows.append({"prompt": r["prompt"], "text": render_prompt(tok, r["prompt"], system),
+                         "gold": r["completion"]})
+    return rows
+
+
 def to_dpo(ds: Dataset, tok, system: str | None = None) -> Dataset:
     end = tok.eos_token or ""
     return ds.map(lambda r: {"prompt": render_prompt(tok, r["prompt"], system),

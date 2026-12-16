@@ -114,3 +114,17 @@ def test_compare_counts_fixed_and_broken(tmp_path):
     assert (r["compared"], r["fixed"], r["broken"], r["only_in_after"]) == (4, 2, 1, 1)
     assert (r["accuracy_before"], r["accuracy_after"]) == (0.5, 0.75)
     assert r["examples_broken"][0]["prompt"] == "q3"
+
+
+def test_eval_rows_accept_messages_and_prompt_rows(tmp_path):
+    src = write_jsonl(tmp_path / "test.jsonl", [
+        {"prompt": "2+2?", "completion": "4"},
+        {"messages": [{"role": "system", "content": "Answer in SQL."},
+                      {"role": "user", "content": "all users"},
+                      {"role": "assistant", "content": "SELECT * FROM users"}]},
+    ])
+    rows = data.to_eval(data.read(src), FakeTok(), system="Be brief.")
+    assert rows[0] == {"prompt": "2+2?", "text": "<system>Be brief.<user>2+2?<assistant>", "gold": "4"}
+    assert rows[1]["text"] == "<system>Answer in SQL.<user>all users<assistant>"
+    assert rows[1]["gold"] == "SELECT * FROM users"
+    assert rows[1]["prompt"] == "system: Answer in SQL.\nuser: all users"
